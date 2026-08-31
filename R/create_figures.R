@@ -4,7 +4,16 @@ require(grid)
 require(gridExtra)
 require(ggpubr)
 
-load("results/data/closed_testing_power_metrics.Rda")
+if (!exists("use_toy_data")) {
+  load("results/data/closed_testing_power_metrics.Rda")
+  save_path <- "results/plots/"
+} else if (!use_toy_data) {
+  load("results/data/closed_testing_power_metrics.Rda")
+  save_path <- "results/plots/"
+} else {
+  load(paste0("results/data/toy_calculations/closed_testing_power_metrics.Rda"))
+  save_path <- "results/plots/toy_plots/"
+}
 
 strategies <- c(
   "BON",
@@ -140,11 +149,11 @@ for (i in 1:4) {
     legend = "right"
   )
   ggsave(
-    paste(
-      "results/plots/rel_power_",
+    paste0(
+      save_path,
+      "rel_power_",
       i,
-      ".pdf",
-      sep = ""
+      ".pdf"
     ),
     rel_power_coll,
     device = "pdf",
@@ -152,56 +161,3 @@ for (i in 1:4) {
     height = 6
   )
 }
-
-scen_df <- power_metrics_list[[1]]
-scen_df <- scen_df[scen_df$effect_scale != 0, ]
-scen_df$Strategy <- factor(scen_df$Strategy)
-
-plot_df <- scen_df[
-  scen_df$Strategy %in%
-    c("EX/LAST", "EX/GS/LAST", "EX/FIRST", "OS"),
-]
-plot_df$rel_power_os_gain[plot_df$Strategy == "EX/GS/LAST"] <- NA
-rel_power_gain_os_plot <-
-  ggplot(
-    data = plot_df,
-    aes(x = effect_scale, y = rel_power_os_gain, group = Strategy)
-  ) +
-  geom_line(aes(linetype = Strategy), size = 1) +
-  scale_linetype_manual(
-    values = c(
-      "EX/LAST" = "solid",
-      "EX/FIRST" = "dashed",
-      "EX/GS/LAST" = "longdash",
-      "OS" = "dotted"
-    )
-  ) +
-  geom_point(size = 3) +
-  ylim(1, NA) +
-  xlab("w") +
-  ylab("Rel. power compared to Bonferroni correction") +
-  theme(text = element_text(size = 15))
-
-plot_df <- scen_df[
-  scen_df$Strategy %in%
-    c("EX/LAST", "EX/GS/LAST", "EX/FIRST", "OS"),
-]
-plot_df$rel_power_gain_disj[plot_df$Strategy == "EX/FIRST"] <- NA
-rel_power_gain_disj_plot <-
-  ggplot(
-    data = plot_df,
-    aes(x = effect_scale, y = rel_power_gain_disj, group = Strategy)
-  ) +
-  geom_line(aes(linetype = Strategy), size = 1) +
-  scale_linetype_manual(
-    values = c(
-      "EX/LAST" = "solid",
-      "EX/FIRST" = "dashed",
-      "EX/GS/LAST" = "longdash",
-      "OS" = "dotted"
-    )
-  ) +
-  geom_point(size = 3) +
-  xlab("w") +
-  ylab("Rel. power compared to Bonferroni correction") +
-  theme(text = element_text(size = 15))

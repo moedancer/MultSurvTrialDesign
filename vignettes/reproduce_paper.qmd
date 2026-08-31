@@ -125,7 +125,7 @@ if(use_toy_data){
 } else {
   png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
 }
-grid.raster(bmp)
+grid.raster(png_temp_file)
 ```
 
 # Simulations under alternatives
@@ -184,4 +184,33 @@ power_metrics[[desired_list_element]] |>
     "Early stop"
   ))
 
+```
+
+### Figures for a range of effects
+
+Figure 3 of the main manuscript as well as Figures 6-8 in Web Appendix B.2 of the Supplementary Material show the power metrics for a range of effect sizes. The variable 'use_toy_data' in the next code chunk allows you to choose whether to use the results of the toy calculations with a smaller number of runs (stored in 'results/data/toy_calculations') or the results of the full simulations (stored in 'results/data'). In the former case, the plots will be stored in 'results/plots/toy_plots'. The plots shown in the main manuscript are already stored in 'results/plots'.
+The plot for one of the four scenarios can be displayed by choosing the scenario in the following code chunk.
+
+```{r}
+#| label: power_figure
+
+use_toy_data <- TRUE
+
+source("R/create_figures.R")
+
+scenario_choice <- 1
+# Set path for figure to be displayed
+plot_path <- paste0("rel_power_", scenario_choice)
+if(use_toy_data){
+  plot_path <- paste0("toy_plots/", plot_path)
+}
+plot_path <- paste0("results/plots/", plot_path, ".pdf")
+
+# Show plot for chosen event rates of toy data or full simulation data
+if(use_toy_data){
+  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
+} else {
+  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
+}
+grid.raster(png_temp_file)
 ```
