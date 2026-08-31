@@ -1,0 +1,187 @@
+---
+title: "Reproduction of computations and simulations"
+author: "Moritz Fabian Danzer"
+date: "last-modified"
+bibliography: multsurvtrialdesign_bib.bib
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    code-tools: true
+    theme: cosmo
+    self-contained: true
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+  freeze: auto
+knitr:
+  opts_chunk:
+    fig.path: "vignettes/figures/"
+  opts_knit: 
+    root.dir: ".."
+---
+
+```{r}
+#| label: setup
+
+library(pdftools)
+library(grid)
+library(knitr)
+```
+
+This vignette shall guide the reader through the computation and simulations of the article "Exhausting the type I error level in event-driven group-sequential
+designs with a closed testing procedure for progression-free and
+overall survival".
+
+# Correlations of PFS and OS in multi-state models
+
+Table 2 contains the Pearson correlation coefficients of PFS and OS in time-homogeneous Markovian multi-state models in four different scnenarios. These correlations are computed in 'R/correlations.R'.
+
+```{r}
+#| label: pfs_os_correlations
+
+source("R/correlation.R")
+```
+
+
+# Simulations under the null hypothesis
+
+In the manuscript, simulation results under the null hypothesis were conducted to demonstrate that the newly introduced procedures control the family-wise error rate. 
+
+## Running the simulations
+
+These simulations were conducted with the script 'R/sim_w_simIDM_H0_hpc.R'.
+The script is designed for parallel computation on a high-performance computing cluster. The default number of simulation runs is 100,000. However, to enable local testing, the script is run with a smaller number of simulation runs and in a sequential manner. The number of simulation runs can be set by defining the variable 'sim_num' before sourcing the script. If you run the next code chunk, the simulation results will be stored in the folder 'results/data/toy_calculations'. The results underlying our article that have been obtained by parallel computation on the cluster [PALMA II](https://palma.uni-muenster.de/documentation/) are stored in 'results/data'.
+Parallel computation can be enabled by changing the first line in 'R/sim_w_simIDM_H0_hpc.R' to 'hpc_version <- TRUE'.
+
+```{r}
+#| label: sim_H0
+
+sim_num <- 200
+source("R/sim_w_simIDM_H0_hpc.R")
+```
+
+We also conducted simulation in which the event rates of PFS and OS triggering the analysis cutoffs are slightly changed to show robustness of the results. Before running the simulation script, we can also define custom event rates by defining the variables 'r_PFS' and 'r_OS'. As in our manuscript, we choose the event rates provided in the next code chunk:
+
+```{r}
+#| label: sim_H0_robustness
+
+sim_num <- 200
+
+# Custom event rates for robustness check: rates reduced by 1/8
+r_PFS <- 17/64
+r_OS <- 30/64
+source("R/sim_w_simIDM_H0_hpc.R")
+
+# Custom event rates for robustness check: rates increased by 1/8
+r_PFS <- 33/64
+r_OS <- 46/64
+source("R/sim_w_simIDM_H0_hpc.R")
+
+```
+
+## Presentation of results
+
+The results of the simulations under the null hypothesis are presented in Figure 2 of the manuscript and in Web Appendix B.1 of its Supplementary Material (Figures 1-5).
+With the variable 'use_toy_data' in the next code chunk you can choose whether to use the results of the toy calculations with a smaller number of runs (stored in 'results/data/toy_calculations') or the results of the full simulations (storing in 'results/data'). In the former case, the plots will be stored in 'results/plots/toy_plots'.
+
+We create the plots for the default values 'r_PFS=25/64' and 'r_OS=38/64' (displayed in Figure 2 of the manuscript). By setting the values 'override_r_PFS' and 'override_r_OS' to custom values, you can create plots for the robustness checks with modified event rates.
+
+```{r}
+#| label: figures_H0
+
+# Choose toy data from local simulation or data from full simulation
+use_toy_data <- FALSE
+
+# Choose default values for event rates triggering analyses or custom values
+override_r_PFS <- NA
+override_r_OS <- NA
+
+source("R/create_figures_fwer.R")
+
+# Set path for figure to be displayed
+plot_path <- "fwer_restr"
+if(!is.na(override_r_PFS) & !is.na(override_r_OS)){
+  plot_path <- 
+    paste0(plot_path,
+      "_PFS",
+      override_r_PFS * 64,
+      "_OS",
+      override_r_OS * 64
+    )
+}
+if(use_toy_data){
+  plot_path <- paste0("toy_plots/", plot_path)
+}
+plot_path <- paste0("results/plots/", plot_path, ".pdf")
+
+# Show plot for chosen event rates of toy data or full simulation data
+if(use_toy_data){
+  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
+} else {
+  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
+}
+grid.raster(bmp)
+```
+
+# Simulations under alternatives
+
+We also conducted simulations under alternatives to compare power metrics between the new approach and already existing (non-optimal) approaches.
+
+## Running the simulations
+
+These simulations were conducted with the script 'R/sim_w_simIDM_power_hpc.R'. The script is designed for parallel computation on a high-performance computing cluster. The default number of simulation runs is 100,000. However, to enable local testing, the script is run with a smaller number of simulation runs and in a sequential manner. The number of simulation runs can be set by defining the variable 'sim_num' before sourcing the script. If you run the next code chunk, the simulation results will be stored in the folder 'results/data/toy_calculations'. The results underlying our article that have been obtained by parallel computation on the cluster [PALMA II](https://palma.uni-muenster.de/documentation/) are stored in 'results/data'.
+
+```{r}
+#| label: sim_alternatives
+
+sim_num <- 200
+source("R/sim_w_simIDM_power_hpc.R")
+```
+
+## Presentation of results
+
+We presented results of this simulation in Table 3 and Figure 3 of the main manuscript. We also showed further results in Web Appendix B.2 of its Supplementary Material (Figures 6-8).
+
+### Tables for single scenarios
+
+In Table 2 of the main manuscript, we show different power metrics for all eleven testing procedures that we considered. Setting 'scenario <- 1' and 'effect_scale <- 1' yields the case that is displayed in the main manuscript. By setting 'use_toy_data <- TRUE' the exact same numbers as in Table 2 of the manuscript will be displayed. Results from toy simulations, for one of the other baseline scenarios (between 1 and 4) and for different effect sizes (between 0.6 and 1.2 in steps of 0.1) can also be displayed by setting the corresponding variables. 
+
+```{r}
+#| label: single_scenarios_table
+
+# Choose whether to use toy data or not and load corresponding data
+use_toy_data <- FALSE
+if(use_toy_data){
+  load("results/data/toy_calculations/closed_testing_power_metrics.Rda")
+} else {
+  load("results/data/closed_testing_power_metrics.Rda")
+}
+
+# Choose which results to display
+scenario <- 1
+effect_scale <- 1
+
+# Find corresponding element in list of results
+desired_list_element <-
+  which(sapply(power_metrics, function(m) {
+    m[1, "scenario"] == scenario && m[1, "effect_scale"] == effect_scale
+  }))
+
+power_metrics[[desired_list_element]] |>
+  as.data.frame() |>
+  select(-c(scenario, effect_scale)) |>
+  mutate(across(where(is.numeric), ~ round(.x, 4))) |>
+  kable(col.names = c(
+    "Reject H$_{0,\\text{PFS}}$",
+    "Reject H$_{0,\\text{OS}}$",
+    "Disj. power",
+    "Conj. power",
+    "Early stop"
+  ))
+
+```
