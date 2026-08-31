@@ -1,4 +1,4 @@
-hpc_version <- FALSE # Is this the version running on PALMA II
+hpc_version <- FALSE # Is this the version running on PALMA II?
 
 if (hpc_version) {
   .libPaths("/home/d/danzerm/R/library")
@@ -9,11 +9,16 @@ require(doParallel)
 
 # Setup for parallel simulation
 cores_to_use <- 20
-my_cluster <- makeCluster(cores_to_use)
-registerDoParallel(my_cluster)
+
+# Allow parallel computation only on cluster, use sequential computation locally
 if (hpc_version) {
+  my_cluster <- makeCluster(cores_to_use)
+  registerDoParallel(my_cluster)
+
   # Provide path to R packages if running on PALMA II
   clusterEvalQ(my_cluster, .libPaths("/home/d/danzerm/R/library"))
+} else {
+  registerDoSEQ()
 }
 
 secs <- 1:4
@@ -33,10 +38,26 @@ if (hpc_version) {
     r_PFS <- 25 / 64
     r_OS <- 38 / 64
   }
+  # Use default value of 100,000 simulation runs on cluster
+  if (!exists("sim_num")) {
+    sim_num <- 100000
+  }
 } else {
-  # Values for local testing
-  r_PFS <- 25 / 64
-  r_OS <- 38 / 64
+  # Use default values of 25/64 and 38/64 for PFS and OS event rates if not provided
+  event_rates_custom <- TRUE
+  if (!exists("r_PFS")) {
+    event_rates_default <- FALSE
+    r_PFS <- 25 / 64
+  }
+  if (!exists("r_OS")) {
+    event_rates_default <- FALSE
+    r_OS <- 38 / 64
+  }
+
+  # Use default value of 200 simulation runs on cluster
+  if (!exists("sim_num")) {
+    sim_num <- 200
+  }
 }
 
 combinations <- expand.grid(secs, rr_vec)
@@ -46,18 +67,18 @@ combinations <- expand.grid(secs, rr_vec)
 shape_gamma_frailty <- 10
 scale_gamma_frailty <- 1 / shape_gamma_frailty
 
-sim_num <- 100000
-
 power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
   {
     if (hpc_version) {
       .libPaths("/home/d/danzerm/R/library")
+      source("stat_and_var_calc.R")
+      source("custom_censoring.R")
+    } else {
+      source("R/stat_and_var_calc.R")
+      source("R/custom_censoring.R")
     }
 
     set.seed(852026 + c)
-
-    source("stat_and_var_calc.R")
-    source("custom_censoring.R")
 
     require(mvtnorm)
     require(simIDM)
@@ -885,7 +906,10 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
     list(power_metrics, power_metrics_frailty)
   }
 
-stopCluster(my_cluster)
+if (hpc_version) {
+  # Stop the cluster if running in HPC mode
+  stopCluster(my_cluster)
+}
 
 if (hpc_version) {
   if (length(passed_args) == 2) {
@@ -905,6 +929,23 @@ if (hpc_version) {
     save(power_metrics, file = "closed_testing_fwer.Rda")
   }
 } else {
-  # Save results with default filename for non-HPC version
-  save(power_metrics, file = "results/data/closed_testing_fwer.Rda")
+  if (!event_rates_custom) {
+    # Save results with default filename for non-HPC version
+    save(
+      power_metrics,
+      file = "results/data/toy_calculations/closed_testing_fwer.Rda"
+    )
+  } else {
+    # Save results with custom filenames for non-HPC version if custom event rates are provided
+    save(
+      power_metrics,
+      file = paste0(
+        "results/data/toy_calculations/closed_testing_fwer_",
+        r_PFS * 64,
+        "_",
+        r_OS * 64,
+        ".Rda"
+      )
+    )
+  }
 }

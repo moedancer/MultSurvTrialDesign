@@ -22,7 +22,14 @@ if (!is.na(override_r_PFS) & !is.na(override_r_OS)) {
   )
 }
 
-load(paste0("results/data/", file_name_string, ".Rda"))
+# Use data from toy calculations if desired, otherwise use data from full simulation
+if (!exists("use_toy_data")) {
+  load(paste0("results/data/", file_name_string, ".Rda"))
+} else if (!use_toy_data) {
+  load(paste0("results/data/", file_name_string, ".Rda"))
+} else {
+  load(paste0("results/data/toy_calculations/", file_name_string, ".Rda"))
+}
 power_metrics <- unlist(power_metrics, recursive = FALSE)
 
 power_metrics <- lapply(power_metrics, function(mat) {
@@ -54,6 +61,30 @@ power_metrics <- lapply(power_metrics, FUN = function(x) {
   return(x)
 })
 
+# Define set of strategies to be displayed in the main manuscript plot
+strategy_subset <- c("BON", "EX/LAST", "EX/GS/LAST", "OS")
+num_strategies <- length(strategy_subset)
+# Set y-axis for main plot
+y_axis_low <- 0.0215
+y_axis_high <- 0.0285
+
+# Compute bounds for confidence interval
+# Use number of runs from toy calculations if desired, otherwise use number of runs from full simulation
+alpha <- 0.025
+if (exists("use_toy_data")) {
+  if (use_toy_data) {
+    if (exists("sim_num")) {
+      runs <- sim_num
+    }
+  } else {
+    runs <- 100000
+  }
+} else {
+  runs <- 100000
+}
+lb <- alpha - qnorm(0.975) * sqrt(alpha * (1 - alpha) / runs)
+ub <- alpha + qnorm(0.975) * sqrt(alpha * (1 - alpha) / runs)
+
 save_file_string <- "fwer_restr"
 if (!is.na(override_r_PFS) & !is.na(override_r_OS)) {
   save_file_string <- paste0(
@@ -63,6 +94,14 @@ if (!is.na(override_r_PFS) & !is.na(override_r_OS)) {
     "_OS",
     override_r_OS * 64
   )
+}
+# Save as toy plot and adapt y-axis if data from toy simulations is used
+if (exists("use_toy_data")) {
+  if (use_toy_data) {
+    save_file_string <- paste0("toy_plots/", save_file_string)
+    y_axis_low <- 0
+    y_axis_high <- 0.05
+  }
 }
 
 preferred_symbols <- c(15, 16, 3, 4, 17, 18, 1, 2)
@@ -76,9 +115,6 @@ for (i in 1:4) {
     i
   )
 
-  strategy_subset <- c("BON", "EX/LAST", "EX/GS/LAST", "OS")
-  num_strategies <- length(strategy_subset)
-
   power_metrics_matrix <- do.call(rbind, power_metrics)
   plot_matrix <- power_metrics_matrix[
     which(
@@ -89,12 +125,6 @@ for (i in 1:4) {
   plot_matrix$n <- plot_matrix$recruitment_rate * 32 * 2
   plot_matrix$Frailty <- factor(plot_matrix$frailty, labels = c("No", "Yes"))
 
-  # Compute bounds for confidence interval
-  alpha <- 0.025
-  runs <- 100000
-  lb <- alpha - qnorm(0.975) * sqrt(alpha * (1 - alpha) / runs)
-  ub <- alpha + qnorm(0.975) * sqrt(alpha * (1 - alpha) / runs)
-
   fwer_plot <-
     ggplot(
       data = plot_matrix,
@@ -103,7 +133,7 @@ for (i in 1:4) {
     geom_line(linewidth = 1) +
     geom_point(size = 3) +
     scale_shape_manual(values = preferred_symbols[1:num_strategies]) +
-    ylim(0.0215, 0.0285) +
+    ylim(y_axis_low, y_axis_high) +
     geom_hline(yintercept = 0.025) +
     annotate(
       "rect",
@@ -137,6 +167,21 @@ ggsave(
   height = 6
 )
 
+# Define set of further strategies to be displayed in Supplementary Material
+strategy_subset <- c(
+  "REC/FIRST",
+  "REC/LAST",
+  "EX/FIRST",
+  "BON/GS",
+  "REC/GS/LAST",
+  "REC/GS/FIRST",
+  "EX/GS/FIRST"
+)
+num_strategies <- length(strategy_subset)
+# Set y-axis for main plot
+y_axis_low <- 0.02
+y_axis_high <- 0.03
+
 save_file_string <- "fwer_remaining"
 if (!is.na(override_r_PFS) & !is.na(override_r_OS)) {
   save_file_string <- paste0(
@@ -146,6 +191,14 @@ if (!is.na(override_r_PFS) & !is.na(override_r_OS)) {
     "_OS",
     override_r_OS * 64
   )
+}
+# Save as toy plot and adapt y-axis if data from toy simulations is used
+if (exists("use_toy_data")) {
+  if (use_toy_data) {
+    save_file_string <- paste0("toy_plots/", save_file_string)
+    y_axis_low <- 0
+    y_axis_high <- 0.05
+  }
 }
 
 ### SHOW REMAINING METHODS IN PLOT IN SUPPLEMENT
@@ -178,12 +231,6 @@ for (i in 1:4) {
   plot_matrix$n <- plot_matrix$recruitment_rate * 32 * 2
   plot_matrix$Frailty <- factor(plot_matrix$frailty, labels = c("No", "Yes"))
 
-  # Compute bounds for confidence interval
-  alpha <- 0.025
-  runs <- 100000
-  lb <- alpha - qnorm(0.975) * sqrt(alpha * (1 - alpha) / runs)
-  ub <- alpha + qnorm(0.975) * sqrt(alpha * (1 - alpha) / runs)
-
   fwer_plot <-
     ggplot(
       data = plot_matrix,
@@ -192,7 +239,7 @@ for (i in 1:4) {
     geom_line(linewidth = 1) +
     geom_point(size = 3) +
     scale_shape_manual(values = preferred_symbols[1:num_strategies]) +
-    ylim(0.02, 0.03) +
+    ylim(y_axis_low, y_axis_high) +
     geom_hline(yintercept = 0.025) +
     annotate(
       "rect",

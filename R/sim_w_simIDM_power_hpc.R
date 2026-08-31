@@ -9,27 +9,39 @@ require(doParallel)
 
 # Setup for parallel simulation
 cores_to_use <- 32
-my_cluster <- makeCluster(cores_to_use)
-registerDoParallel(my_cluster)
+
+# Allow parallel computation only on cluster, use sequential computation locally
 if (hpc_version) {
+  my_cluster <- makeCluster(cores_to_use)
+  registerDoParallel(my_cluster)
+
+  # Provide path to R packages if running on PALMA II
   clusterEvalQ(my_cluster, .libPaths("/home/d/danzerm/R/library"))
+} else {
+  registerDoSEQ()
 }
 
 secs <- 1:4
 effect_scales <- c(0, seq(0.6, 1.2, 0.1))
 combinations <- expand.grid(secs, effect_scales)
 
-sim_num <- 100000
+# Use default number of simulations if not specified otherwise
+if (hpc_version) {
+  if (!exists("sim_num")) sim_num <- 100000
+} else {
+  if (!exists("sim_num")) sim_num <- 200
+}
 
 power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
   {
     if (hpc_version) {
       .libPaths("/home/d/danzerm/R/library")
+      source("stat_and_var_calc.R")
+    } else {
+      source("R/stat_and_var_calc.R")
     }
 
     set.seed(552026 + c)
-
-    source("stat_and_var_calc.R")
 
     require(mvtnorm)
     require(simIDM)
@@ -547,5 +559,8 @@ if (hpc_version) {
   save(power_metrics, file = "closed_testing_power_metrics.Rda")
 } else {
   # Save results with default filename for non-HPC version
-  save(power_metrics, file = "results/data/closed_testing_power_metrics.Rda")
+  save(
+    power_metrics,
+    file = "results/data/toy_calculation/closed_testing_power_metrics.Rda"
+  )
 }
