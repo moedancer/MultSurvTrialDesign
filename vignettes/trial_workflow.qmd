@@ -24,7 +24,7 @@ knitr:
     fig.path: "vignettes/figures/"
 ---
 
-With this Markdown file, we provide a practical comparison of the multiple testing procedure introduced in @Danzer:2025 with already existing testing procedures. These procedures target settings with multiple primary time-to-event endpoints in a group-sequential clinical trial. While the method itself is generally applicable, we restrict ourselves to a setting with the two time-to-event endpoints progression-free survival (PFS) and overall survival (OS) and a trial design with one interim and one final analysis. The analysis cutoff dates are event-driven. As outlined in @Danzer:2025, both endpoints can be used to define these event-driven cutoffs. 
+With this Markdown file, we provide a practical comparison of the multiple testing procedure introduced in @Danzer:2025 with already existing testing procedures. These procedures target settings with multiple primary time-to-event endpoints in a group-sequential clinical trial. While the method itself is generally applicable, we restrict ourselves to a setting with the two time-to-event endpoints progression-free survival (PFS) and overall survival (OS) and a trial design with one interim and one final analysis. The analysis cutoff dates are event-driven. As outlined in @Danzer:2025, both endpoints can be used to define these event-driven cutoffs. It is generally possible to carry out more than one interim analysis. The detailed development and implementation of the relevant software are ‘work in progress’.
 
 We require the following R packages:
 
@@ -59,7 +59,7 @@ $$
 \end{align}
 $$
 
-where $S^{Z=k}_\text{E}$ denotes the survival function of the time-to-event endpoint E for the group with treatment assignment $Z=k$. As in the manuscript, we consider eleven (?) different testing procedure that maintain the family-wise error rate (FWER). These can be described as follows:
+where $S^{Z=k}_\text{E}$ denotes the survival function of the time-to-event endpoint E for the group with treatment assignment $Z=k$. As in the manuscript, we consider eleven different testing procedure that maintain the family-wise error rate (FWER). These can be described as follows:
 
 1. **BON**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis.
 2. **REC/LAST**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis. However, in contrast to the BON procedure, the REC/LAST procedure allows for a reallocation of the alpha level from the PFS hypothesis to the OS hypothesis if the PFS hypothesis is rejected at the interim analysis. Specifically, if the PFS hypothesis is rejected at the interim analysis, then the alpha level for the OS hypothesis at the final analysis is increased to $\alpha$.
@@ -98,7 +98,7 @@ nEventOS <- 630
 
 ## Individual patient data for PFS and OS
 
-Individual patient data for PFS and OS are simulated based on a time-homogeneous Markovian multi-state model as described e.g. in @Meller:2019. We simulate data with the `simIDM` package. We use the first scenario of @Erdmann:2025 here. The parameters for both treatment groups (i.e. the intensities for the transitions between the states of stable disease (0), progressive disease (1) and death (2)) are given in the follwoing code chunk.
+Individual patient data for PFS and OS are simulated based on a time-homogeneous Markovian multi-state model as described e.g. in @Meller:2019. We simulate data with the `simIDM` package. We use the first scenario of @Erdmann:2025 here. The parameters for both treatment groups (i.e. the intensities for the transitions between the states of stable disease (0), progressive disease (1) and death (2)) are given in the following code chunk.
 
 ```{r}
 #| label: idm_settings
