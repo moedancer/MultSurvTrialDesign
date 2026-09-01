@@ -173,5 +173,11 @@ for (i in 1:4) {
 
   Power <- getEmpPower(SimH1, nEventPFS, nEventOS, CriticalPFS, CriticalOS)
   # Compute information fraction for OS at interim analysis
-  cat(Power[6] / Power[2], "\n")
+  cat(
+    "Information fraction for OS at interim analysis in Scenario",
+    i,
+    " :",
+    round(Power[6] / Power[2], digits = 4),
+    "\n"
+  )
 }

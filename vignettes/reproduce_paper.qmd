@@ -63,7 +63,11 @@ This vignette shall guide the reader through the computation and simulations of 
 
 The results underlying our article have been obtained by parallel computation on the cluster [PALMA II](https://palma.uni-muenster.de/documentation/).
 
-# Correlations of PFS and OS in multi-state models
+# Further information on multi-state model setting
+
+Table 2 contains further information about the four scenarios of the time-homogeneous Markovian multi-state models on which our simulations are based. Here we show how this additional information can be obtained.
+
+## Correlations of PFS and OS in multi-state models
 
 Table 2 contains the Pearson correlation coefficients of PFS and OS in time-homogeneous Markovian multi-state models in four different scnenarios. These correlations are computed in 'R/correlations.R'.
 
@@ -73,6 +77,15 @@ Table 2 contains the Pearson correlation coefficients of PFS and OS in time-homo
 source("R/correlation.R")
 ```
 
+## Information fraction of OS at the interim analysis
+
+The interim analysis is triggered by the number of PFS events. For the analysis of OS data at this cutoff date it is relevant how much information on OS has been collected at this time point. The information fraction of OS at the interim analysis is estimated via Monte Carlo simulations in 'R/info_fraction.R'. Please note that this calculation is computationally intensive and may take a while to run. 
+
+```{r}
+#| label: info_fraction_os
+
+source("R/info_fraction.R")
+```
 
 # Simulations under the null hypothesis
 
