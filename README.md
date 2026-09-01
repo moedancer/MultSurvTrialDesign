@@ -19,3 +19,5 @@ This repository contains the following data:
 This repository contains the following vignettes:
 - `trial_workflow`: Demonstration of the improved testing procedure and comparison with established testing procedures on the basis of simulated data.
 - `reproduce_paper`: Showing the workflow of the computations and simulations shown in the manuscript. Enables locally runnable simulations (with smaller repetition numbers) as well as analysis of interim results of the original simulation study.
+
+This repository contains a `renv` folder for capturing the exact R environment and package versions used in this study, ensuring that all simulations and analyses are fully reproducible.
