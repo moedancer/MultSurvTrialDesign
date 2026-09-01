@@ -29,13 +29,39 @@ knitr:
 #| label: setup
 
 library(pdftools)
-library(grid)
 library(knitr)
+library(htmltools)
+library(base64enc)
 ```
 
-This vignette shall guide the reader through the computation and simulations of the article "Exhausting the type I error level in event-driven group-sequential
-designs with a closed testing procedure for progression-free and
-overall survival".
+
+```{r}
+#| label: helper-pdf
+#| include: false
+
+# We need a helper function to display PDFs in the HTML output of this vignette
+show_pdf <- function(path, dpi = 200, width = "100%") {
+  stopifnot(file.exists(path))
+  path <- normalizePath(path)                      # R-Welt: absoluter Pfad ist ok
+  n    <- pdftools::pdf_info(path)$pages
+  pngs <- pdftools::pdf_convert(
+    path, format = "png", pages = seq_len(n), dpi = dpi,
+    filenames = file.path(tempdir(),
+                          sprintf("%s-%d.png", tools::file_path_sans_ext(basename(path)),
+                                  seq_len(n))),
+    verbose = FALSE
+  )
+  tags <- sprintf(
+    '<img src="data:image/png;base64,%s" style="width:%s; display:block; margin:1em auto; border:1px solid #ddd;">',
+    vapply(pngs, base64enc::base64encode, character(1)), width
+  )
+  htmltools::HTML(paste(tags, collapse = "\n"))
+}
+```
+
+This vignette shall guide the reader through the computation and simulations of the article "Exhausting the type I error level in event-driven group-sequential designs with a closed testing procedure for progression-free and overall survival", @Danzer:2025. This vignette and the scripts in the 'R' folder are designed to be run on a local machine. The scripts can also be run on a high-performance computing cluster. As the number of repetitions of our Monte Carlo simulation are not realistically achieveable on a local machine, the simulations are run with a smaller number of repetitions here. With the current settings, the displayed tables and figures will be based on the results of these toy calculations. However, by setting the variable 'use_toy_data' to FALSE, the results of the full simulations that have been conducted on a high-performance computing cluster can be used. The results of these full simulations are stored in 'results/data'.
+
+The results underlying our article have been obtained by parallel computation on the cluster [PALMA II](https://palma.uni-muenster.de/documentation/).
 
 # Correlations of PFS and OS in multi-state models
 
@@ -55,7 +81,7 @@ In the manuscript, simulation results under the null hypothesis were conducted t
 ## Running the simulations
 
 These simulations were conducted with the script 'R/sim_w_simIDM_H0_hpc.R'.
-The script is designed for parallel computation on a high-performance computing cluster. The default number of simulation runs is 100,000. However, to enable local testing, the script is run with a smaller number of simulation runs and in a sequential manner. The number of simulation runs can be set by defining the variable 'sim_num' before sourcing the script. If you run the next code chunk, the simulation results will be stored in the folder 'results/data/toy_calculations'. The results underlying our article that have been obtained by parallel computation on the cluster [PALMA II](https://palma.uni-muenster.de/documentation/) are stored in 'results/data'.
+The script is designed for parallel computation on a high-performance computing cluster. The default number of simulation runs is 100,000. However, to enable local testing, the script is run with a smaller number of simulation runs and in a sequential manner. The number of simulation runs can be set by defining the variable 'sim_num' before sourcing the script. If you run the next code chunk, the simulation results will be stored in the folder 'results/data/toy_calculations'. 
 Parallel computation can be enabled by changing the first line in 'R/sim_w_simIDM_H0_hpc.R' to 'hpc_version <- TRUE'.
 
 ```{r}
@@ -95,7 +121,7 @@ We create the plots for the default values 'r_PFS=25/64' and 'r_OS=38/64' (displ
 #| label: figures_H0
 
 # Choose toy data from local simulation or data from full simulation
-use_toy_data <- FALSE
+use_toy_data <- TRUE
 
 # Choose default values for event rates triggering analyses or custom values
 override_r_PFS <- NA
@@ -120,12 +146,7 @@ if(use_toy_data){
 plot_path <- paste0("results/plots/", plot_path, ".pdf")
 
 # Show plot for chosen event rates of toy data or full simulation data
-if(use_toy_data){
-  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
-} else {
-  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
-}
-grid.raster(png_temp_file)
+show_pdf(plot_path, dpi = 200)
 ```
 
 # Simulations under alternatives
@@ -155,7 +176,7 @@ In Table 2 of the main manuscript, we show different power metrics for all eleve
 #| label: single_scenarios_table
 
 # Choose whether to use toy data or not and load corresponding data
-use_toy_data <- FALSE
+use_toy_data <- TRUE
 if(use_toy_data){
   load("results/data/toy_calculations/closed_testing_power_metrics.Rda")
 } else {
@@ -206,11 +227,6 @@ if(use_toy_data){
 }
 plot_path <- paste0("results/plots/", plot_path, ".pdf")
 
-# Show plot for chosen event rates of toy data or full simulation data
-if(use_toy_data){
-  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
-} else {
-  png_temp_file <- pdf_render_page(plot_path, page = 1, dpi = 300)
-}
-grid.raster(png_temp_file)
+# Show plot for chosen scenario of toy data or full simulation data
+show_pdf(plot_path, dpi = 200)
 ```

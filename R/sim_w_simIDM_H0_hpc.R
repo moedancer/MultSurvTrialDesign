@@ -46,11 +46,11 @@ if (hpc_version) {
   # Use default values of 25/64 and 38/64 for PFS and OS event rates if not provided
   event_rates_custom <- TRUE
   if (!exists("r_PFS")) {
-    event_rates_default <- FALSE
+    event_rates_custom <- FALSE
     r_PFS <- 25 / 64
   }
   if (!exists("r_OS")) {
-    event_rates_default <- FALSE
+    event_rates_custom <- FALSE
     r_OS <- 38 / 64
   }
 

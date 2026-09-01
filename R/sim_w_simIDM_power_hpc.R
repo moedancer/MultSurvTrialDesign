@@ -552,7 +552,10 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
     power_metrics
   }
 
-stopCluster(my_cluster)
+if (hpc_version) {
+  stopCluster(my_cluster)
+}
+
 
 if (hpc_version) {
   # Save results with default filename if no custom event rates are provided
@@ -561,6 +564,6 @@ if (hpc_version) {
   # Save results with default filename for non-HPC version
   save(
     power_metrics,
-    file = "results/data/toy_calculation/closed_testing_power_metrics.Rda"
+    file = "results/data/toy_calculations/closed_testing_power_metrics.Rda"
   )
 }
