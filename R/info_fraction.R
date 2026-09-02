@@ -161,6 +161,7 @@ for (i in 1:4) {
 
   transitionList <- list(transitionPl, transitionTrt)
 
+  sink(tempfile())
   SimH1 <- getClinicalTrials(
     nRep = 10000,
     nPat = c(800, 800),
@@ -170,6 +171,7 @@ for (i in 1:4) {
     dropout = list(rate = drprate, time = drptime),
     accrual = list(param = "intensity", value = 25)
   )
+  sink()
 
   Power <- getEmpPower(SimH1, nEventPFS, nEventOS, CriticalPFS, CriticalOS)
   # Compute information fraction for OS at interim analysis
