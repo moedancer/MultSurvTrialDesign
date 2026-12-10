@@ -31,9 +31,10 @@ We require the following R packages:
 * `simIDM` for simulating individual patient data (IPD) for the trial design considered here,
 * `rpact` for calculating the critical values for the group-sequential testing procedures,
 * `mvtnorm` for calculating multivariate normal probabilities,
+* `matrixcalc` for matrix operations (for the estimated covariance matrix),
 * `tidyverse` for data manipulation.
 
-The computation of test statistics, estimation of correlations between those test statistics and the calculation of inflation factors for the local significance levels is done by functions defined in the R script `stat_and_var_calc.R`.
+The computation of test statistics, estimation of correlations between those test statistics and the calculation of inflation factors for the local significance levels are done by functions defined in the R script `stat_and_var_calc.R` for which the package `matrixcalc` is required.
 
 ```{r}
 #| label: setup
@@ -59,25 +60,156 @@ $$
 \end{align}
 $$
 
-where $S^{Z=k}_\text{E}$ denotes the survival function of the time-to-event endpoint E for the group with treatment assignment $Z=k$. As in the manuscript, we consider eleven different testing procedure that maintain the family-wise error rate (FWER). These can be described as follows:
+where $S^{Z=k}_\text{E}$ denotes the survival function of the time-to-event endpoint E for the group with treatment assignment $Z=k$. We consider eleven different testing procedures from the manuscript and, in addition, two variants in which the recycled level is spread over the two analyses according to the O'Brien-Fleming spending function. These represent a compromise between the procedures with the suffixes "LAST" and "FIRST", which correspond to the most extreme possible reallocations of $\rho_{\text{PFS}}$. All of the thirteem procedures maintain the family-wise error rate (FWER). The procedures can be described as follows:
 
-1. **BON**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis.
-2. **REC/LAST**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis. However, in contrast to the BON procedure, the REC/LAST procedure allows for a reallocation of the alpha level from the PFS hypothesis to the OS hypothesis if the PFS hypothesis is rejected at the interim analysis. Specifically, if the PFS hypothesis is rejected at the interim analysis, then the alpha level for the OS hypothesis at the final analysis is increased to $\alpha$.
-3. **REC/FIRST**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha at the final analysis. However, in contrast to the BON procedure, the REC/FIRST procedure allows for a reallocation of the alpha level from the PFS hypothesis to the OS hypothesis if the PFS hypothesis is rejected at the interim analysis. Specifically, if the PFS hypothesis is rejected at the interim analysis, then the OS hypothesis is tested at level $\rho_{\text{PFS}} \alpha$ at the interim analysis. If unsuccessful, the remaining level $\rho_{\text{OS}} \alpha$ is spent at the final analysis as in a $\alpha$-spending approach.
+1. **BON**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis.
+2. **REC/LAST**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis. However, in contrast to the BON procedure, the REC/LAST procedure allows for a reallocation of the alpha level from the PFS hypothesis to the OS hypothesis if the PFS hypothesis is rejected at the interim analysis. Specifically, if the PFS hypothesis is rejected at the interim analysis, then the alpha level for the OS hypothesis at the final analysis is increased to $\alpha$.
+3. **REC/FIRST**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a test of the OS hypothesis at level $\rho_{\text{OS}} \alpha$ at the final analysis. However, in contrast to the BON procedure, the REC/FIRST procedure allows for a reallocation of the alpha level from the PFS hypothesis to the OS hypothesis if the PFS hypothesis is rejected at the interim analysis. Specifically, if the PFS hypothesis is rejected at the interim analysis, then the OS hypothesis is tested at level $\rho_{\text{PFS}} \alpha$ at the interim analysis. If unsuccessful, the remaining level $\rho_{\text{OS}} \alpha$ is spent at the final analysis as in an $\alpha$-spending approach.
 4. **EX/LAST**: Improved closed testing procedure with exhaustion of the FWER. In addition to REC/LAST, we exploit the correlation of test statistics for PFS and OS to inflate the local level of the test of the OS hypothesis if the PFS hypothesis has not been rejected at the interim analysis.
 5. **EX/FIRST**: Improved closed testing procedure with exhaustion of the FWER. In addition to REC/FIRST, we exploit the correlation of test statistics for PFS and OS to inflate the local level of the test of the OS hypothesis if the PFS hypothesis has not been rejected at the interim analysis.
-6. **BON/GS**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{PFS}} \alpha$ according to an $\alpha$-spending approach based one the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83].  
-7. **REC/GS/LAST**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{OS}} \alpha$ according to an $\alpha$-spending approach based one the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. As in the REC/LAST procedure, a rejection of the PFS hypothesis at the interim analysis allows to spend an additional alpha level of $\rho_{\text{PFS}} \alpha$ for the OS hypothesis at the final analysis.
-8. **REC/GS/FIRST**: Bonferroni-adjusted testing procedure with a test of the PFS hyopthesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{OS}} \alpha$ according to an $\alpha$-spending approach based one the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. As in the REC/FIRST procedure, a rejection of the PFS hypothesis at the interim analysis allows to spend an additional alpha level of $\rho_{\text{PFS}} \alpha$ for the OS hypothesis at the interim analysis.
-9. **EX/GS/LAST**: Improved closed testing procedure with exhaustion of the FWER. Based on REC/GS/LAST, we improve the procedure by inflating the local levels at the interim analysis by explotining the correlation of the test statistics for PFS and OS at the interim analysis. Additionally, if no hypothesis has been rejected at the interim analysis, we exploit the correlation of the OS test statistics at the final analysis with the two test statistics just mentioned.
-10. **EX/GS/FIRST**: Improved closed testing procedure with exhaustion of the FWER. Based on REC/GS/FIRST, we improve the procedure by inflating the local levels at the interim analysis by explotining the correlation of the test statistics for PFS and OS at the interim analysis. Additionally, if no hypothesis has been rejected at the interim analysis, we exploit the correlation of the OS test statistics at the final analysis with the two test statistics just mentioned.
-11. **OS**: Testing procedure with a test of the OS hypothesis at level $\alpha$ at the final analysis without any interim analysis.
+6. **BON/GS**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{OS}} \alpha$ according to an $\alpha$-spending approach based on the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83].  
+7. **REC/GS/LAST**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{OS}} \alpha$ according to an $\alpha$-spending approach based on the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. As in the REC/LAST procedure, a rejection of the PFS hypothesis at the interim analysis allows us to spend an additional alpha level of $\rho_{\text{PFS}} \alpha$ for the OS hypothesis at the final analysis.
+8. **REC/GS/FIRST**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{OS}} \alpha$ according to an $\alpha$-spending approach based on the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. As in the REC/FIRST procedure, a rejection of the PFS hypothesis at the interim analysis allows us to spend an additional alpha level of $\rho_{\text{PFS}} \alpha$ for the OS hypothesis at the interim analysis.
+9. **REC/GS/OF**: Bonferroni-adjusted testing procedure with a test of the PFS hypothesis at level $\rho_{\text{PFS}} \alpha$ at the interim analysis and a group-sequential procedure for the OS hypothesis at level $\rho_{\text{OS}} \alpha$ according to an $\alpha$-spending approach based on the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. As a compromise between REC/GS/LAST and REC/GS/FIRST, the reallocated level is spread across both analyses according to the O'Brien-Fleming spending function of Lan and DeMets.
+10. **EX/GS/LAST**: Improved closed testing procedure with exhaustion of the FWER. Based on REC/GS/LAST, we improve the procedure by inflating the local levels at the interim analysis by exploiting the correlation of the test statistics for PFS and OS at the interim analysis. Additionally, if no hypothesis has been rejected at the interim analysis, we exploit the correlation of the OS test statistic at the final analysis with the two test statistics just mentioned.
+11. **EX/GS/FIRST**: Improved closed testing procedure with exhaustion of the FWER. Based on REC/GS/FIRST, we improve the procedure by inflating the local levels at the interim analysis by exploiting the correlation of the test statistics for PFS and OS at the interim analysis. Additionally, if no hypothesis has been rejected at the interim analysis, we exploit the correlation of the OS test statistic at the final analysis with the two test statistics just mentioned.
+12. **EX/GS/OF**: Weighted parametric group-sequential procedure as proposed by @Anderson:2022. Its test of the global null hypothesis is the same as for EX/GS/LAST and EX/GS/FIRST, i.e. it exploits the correlation of the test statistics for PFS and OS. As in REC/GS/OF, a rejection of the PFS hypothesis at the interim analysis allows us to test the OS hypothesis with the same spending function, but at the full level $\alpha$.
+13. **OS**: Testing procedure with a test of the OS hypothesis at level $\alpha$ at the final analysis without any interim analysis.
 
-Building on the very simple procedures BON and BON/GS, the procedures with the prefix "REC" allow for a reallocation of the significance level if the global null hypothesis has been rejected. The procedures with the prefix "EX" exploit the correlation of test statistics for PFS and OS. The resulting inflation of local significance level yields a uniform improvement of the testing procedures that takes effect as long as the global null hypothesis has not been rejected. 
+Building on the very simple procedures BON and BON/GS, the procedures with the prefix "REC" allow for a reallocation of the significance level if the global null hypothesis has been rejected. The suffixes "LAST", "FIRST" and "OF" indicate whether the reallocated level is spent at the final analysis, at the interim analysis or across both analyses according to the O'Brien-Fleming spending function. The procedures with the prefix "EX" exploit the correlation of test statistics for PFS and OS. The resulting inflation of local significance level yields a uniform improvement of the testing procedures that takes effect as long as the global null hypothesis has not been rejected. 
+
+@fig-procedure_graphs displays the procedures as multiplicity graphs [@Bretz:2011; @Maurer:2013]. Each node shows an elementary null hypothesis, its initial local level and the analyses at which it is tested (IA: interim analysis, FA: final analysis). For the procedures with "GS" in their name, the level for OS is spent across both analyses according to the O'Brien-Fleming spending function of Lan and DeMets. Edges show the transition weights for recycling the level of a rejected hypothesis. For the solid edges from PFS to OS, the analysis at which the recycled level is spent is given in parentheses. For REC/GS/OF and EX/GS/OF, "GS" indicates that the recycled level is added to the level of the group-sequential test for OS so that its critical values are updated at both analyses. The dashed edges from OS to PFS indicate a reallocation that is possible but not considered in detail here. Each REC procedure has the same graph as the corresponding EX procedure. They only differ in the test of the global null hypothesis: the EX procedures replace the weighted Bonferroni test by a weighted parametric test that exploits the correlation between the test statistics [@Xi:2017; @Anderson:2022].
+
+```{r}
+#| label: fig-procedure_graphs
+#| code-fold: true
+#| fig-width: 10
+#| fig-height: 3.8
+#| fig-cap: "Multiplicity graphs of the thirteen testing procedures."
+graph_specs <- tribble(
+  ~procedure,     ~os_tested, ~recycled_at, ~global_test,
+  "BON",          "FA",       NA,           "Bonferroni",
+  "REC/LAST",     "FA",       "FA",         "Bonferroni",
+  "REC/FIRST",    "FA",       "IA",         "Bonferroni",
+  "EX/LAST",      "FA",       "FA",         "parametric",
+  "EX/FIRST",     "FA",       "IA",         "parametric",
+  "BON/GS",       "IA + FA",  NA,           "Bonferroni",
+  "REC/GS/LAST",  "IA + FA",  "FA",         "Bonferroni",
+  "REC/GS/FIRST", "IA + FA",  "IA",         "Bonferroni",
+  "REC/GS/OF",    "IA + FA",  "IA + FA",    "Bonferroni",
+  "EX/GS/LAST",   "IA + FA",  "FA",         "parametric",
+  "EX/GS/FIRST",  "IA + FA",  "IA",         "parametric",
+  "EX/GS/OF",     "IA + FA",  "IA + FA",    "parametric",
+  "OS",           "FA",       NA,           "Bonferroni"
+) |>
+  mutate(procedure = factor(procedure, levels = procedure))
+
+node_radius <- 0.9
+os_x <- 4
+edge_offset <- 0.35
+edge_x <- sqrt(node_radius^2 - edge_offset^2)
+
+graph_nodes <- bind_rows(
+  graph_specs |>
+    mutate(
+      node = "PFS",
+      x0 = 0,
+      label = if_else(
+        procedure == "OS",
+        "atop(H[PFS], 0)",
+        "atop(H[PFS], rho[PFS]*alpha)"
+      ),
+      tested = if_else(procedure == "OS", "not tested", "IA")
+    ),
+  graph_specs |>
+    mutate(
+      node = "OS",
+      x0 = os_x,
+      label = if_else(
+        procedure == "OS",
+        "atop(H[OS], alpha)",
+        "atop(H[OS], rho[OS]*alpha)"
+      ),
+      tested = os_tested
+    )
+)
+
+node_outlines <- graph_nodes |>
+  expand_grid(angle = seq(0, 2 * pi, length.out = 60)) |>
+  mutate(x = x0 + node_radius * cos(angle), y = node_radius * sin(angle))
+
+recycling_specs <- graph_specs |> filter(!is.na(recycled_at))
+graph_edges <- bind_rows(
+  recycling_specs |>
+    mutate(
+      x = edge_x,
+      xend = os_x - edge_x,
+      y = edge_offset,
+      label = paste0("1 (", recycled_at, ")"),
+      direction = "PFS to OS"
+    ),
+  recycling_specs |>
+    mutate(
+      x = os_x - edge_x,
+      xend = edge_x,
+      y = -edge_offset,
+      label = "1",
+      direction = "OS to PFS"
+    )
+)
+
+ggplot() +
+  geom_polygon(
+    data = node_outlines,
+    aes(x, y, group = node, fill = global_test),
+    colour = "black"
+  ) +
+  geom_text(
+    data = graph_nodes,
+    aes(x0, 0, label = label),
+    parse = TRUE,
+    size = 3.6
+  ) +
+  geom_text(
+    data = graph_nodes,
+    aes(x0, -node_radius - 0.35, label = tested),
+    size = 3.2
+  ) +
+  geom_segment(
+    data = graph_edges,
+    aes(x, y, xend = xend, yend = y, linetype = direction),
+    arrow = arrow(length = unit(1.5, "mm"), type = "closed")
+  ) +
+  geom_label(
+    data = graph_edges,
+    aes((x + xend) / 2, y, label = label),
+    size = 3,
+    fill = "white"
+  ) +
+  facet_wrap(~procedure, ncol = 5) +
+  coord_fixed(ylim = c(-1.5, 1), clip = "off") +
+  scale_fill_manual(
+    name = "Test of the global null hypothesis:",
+    values = c(Bonferroni = "white", parametric = "lightblue"),
+    labels = c(
+      Bonferroni = "weighted Bonferroni",
+      parametric = "weighted parametric (exploits correlation)"
+    )
+  ) +
+  scale_linetype_manual(
+    values = c("PFS to OS" = "solid", "OS to PFS" = "dashed"),
+    guide = "none"
+  ) +
+  theme_void() +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold", margin = margin(b = 4))
+  )
+```
 
 # Trial design
 
-The parameters of the Bonferroni correction on which all other procedures are based is given in the following code chunk.
+The parameters of the Bonferroni correction on which all other procedures are based are given in the following code chunk.
 
 ```{r}
 #| label: bonferroni_parameters
@@ -195,9 +327,9 @@ $$
 
 ## Testing the global null hypothesis
 
-For the 11 testing procedures mentioned above, we now want to outline how to determine the decisions at the interim analysis. We can reject $H_{0,\text{glob}}$ based on the test statistics $U_{\text{PFS}}(A_{\text{PFS}})$ and $U_{\text{OS}}(A_{\text{PFS}})$.
+For the 13 testing procedures mentioned above, we now want to outline how to determine the decisions at the interim analysis. We can reject $H_{0,\text{glob}}$ based on the test statistics $U_{\text{PFS}}(A_{\text{PFS}})$ and $U_{\text{OS}}(A_{\text{PFS}})$.
 
-For practical reasons, we prepare one dataframe for the critical values and decisions for all procedures. We will fill this data frame in the following sections.
+For practical reasons, we prepare one data frame for the critical values and decisions for all procedures. We will fill this data frame in the following sections.
 ```{r}
 #| label: collect_critical_values_and_decisions
 #| code-fold: true
@@ -210,8 +342,10 @@ procedures <- c(
   "BON/GS",
   "REC/GS/LAST",
   "REC/GS/FIRST",
+  "REC/GS/OF",
   "EX/GS/LAST",
   "EX/GS/FIRST",
+  "EX/GS/OF",
   "OS"
 )
 num_procedures <- length(procedures)
@@ -219,18 +353,16 @@ decisions <- data.frame(
   procedures = procedures,
   cv_glob_pfs_interim = rep(-Inf, num_procedures),
   cv_glob_os_interim = rep(-Inf, num_procedures),
-  cv_updated_pfs_interim = rep(-Inf, num_procedures),
   cv_updated_os_interim = rep(-Inf, num_procedures),
   cv_glob_pfs_final = rep(-Inf, num_procedures),
   cv_glob_os_final = rep(-Inf, num_procedures),
-  cv_updated_pfs_final = rep(-Inf, num_procedures),
   cv_updated_os_final = rep(-Inf, num_procedures)
 )
 ```
 
 ### Established procedures
 
-We first consider the seven designs that do not explicitly exploit the correlation sctructure between the test statistics. For the group-sequential procedures, the local significance level for OS at the interim analysis is determined by the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. 
+We first consider the eight designs that do not explicitly exploit the correlation structure between the test statistics. For the group-sequential procedures, the local significance level for OS at the interim analysis is determined by the O'Brien-Fleming spending function of Lan and DeMets [see @Lan:83]. 
 $$
 f_{\text{OS, glob}}(t) = 2 - 2 \Phi\left(\frac{\Phi^{-1}(1 - \frac{\rho_{\text{OS}}\alpha}{2})}{\sqrt{t}}\right)
 $$
@@ -267,7 +399,8 @@ decisions$cv_glob_pfs_interim[
       "REC/FIRST",
       "BON/GS",
       "REC/GS/LAST",
-      "REC/GS/FIRST"
+      "REC/GS/FIRST",
+      "REC/GS/OF"
     )
 ] <- qnorm(alpha * bretz_weight_pfs)
 decisions$cv_glob_os_interim[
@@ -275,7 +408,8 @@ decisions$cv_glob_os_interim[
     c(
       "BON/GS",
       "REC/GS/LAST",
-      "REC/GS/FIRST"
+      "REC/GS/FIRST",
+      "REC/GS/OF"
     )
 ] <- qnorm(os_stageLevels_bon[1])
 decisions$cv_updated_os_interim[decisions$procedures == "BON/GS"] <-
@@ -298,7 +432,8 @@ decisions$cv_glob_os_final[
     c(
       "BON/GS",
       "REC/GS/LAST",
-      "REC/GS/FIRST"
+      "REC/GS/FIRST",
+      "REC/GS/OF"
     )
 ] <- qnorm(os_stageLevels_bon[2])
 decisions$cv_updated_os_final[decisions$procedures == "BON/GS"] <-
@@ -315,6 +450,7 @@ The following table contains the local significance levels for the test of the P
 | BON/GS      | `{r} alpha * bretz_weight_pfs` | `{r} round(qnorm(alpha * bretz_weight_pfs), 4)` | `{r} round(os_stageLevels_bon[1], 4)` | `{r} round(qnorm(os_stageLevels_bon[1]), 4)` |
 | REC/GS/LAST | `{r} alpha * bretz_weight_pfs` | `{r} round(qnorm(alpha * bretz_weight_pfs), 4)` | `{r} round(os_stageLevels_bon[1], 4)` | `{r} round(qnorm(os_stageLevels_bon[1]), 4)` |
 | REC/GS/FIRST| `{r} alpha * bretz_weight_pfs` | `{r} round(qnorm(alpha * bretz_weight_pfs), 4)` | `{r} round(os_stageLevels_bon[1], 4)` | `{r} round(qnorm(os_stageLevels_bon[1]), 4)` |
+| REC/GS/OF   | `{r} alpha * bretz_weight_pfs` | `{r} round(qnorm(alpha * bretz_weight_pfs), 4)` | `{r} round(os_stageLevels_bon[1], 4)` | `{r} round(qnorm(os_stageLevels_bon[1]), 4)` |
 | OS          | 0 | - | 0 | - |
 
 : Local significance levels at interim analysis for established procedures if global null hypothesis has not been rejected {#tbl-sig_levels_old_global_interim}
@@ -323,9 +459,9 @@ The corresponding critical values have been computed by inserting these local le
 
 ### New procedures {#sec-new_procedures_interim}
 
-For the newly proposed procedures EX/LAST, EX/FIRST, EX/GS/LAST and EX/GS/FIRST, we can exploit the correlation of the test statistics for PFS and OS at the interim analysis to inflate the local significance levels as long as the global null hypothesis has not been rejected. However, for EX/LAST and EX/FIRST, we cannot make an improvement on the established procedures because there is only one test statistic investigated at the interim analysis. Hence, we cannot exploit any correlation right now.
+For the newly proposed procedures EX/LAST, EX/FIRST, EX/GS/LAST, EX/GS/FIRST and EX/GS/OF we can exploit the correlation of the test statistics for PFS and OS at the interim analysis to inflate the local significance levels as long as the global null hypothesis has not been rejected. However, for EX/LAST and EX/FIRST, we cannot make an improvement on the established procedures because there is only one test statistic investigated at the interim analysis. Hence, we cannot exploit any correlation right now.
 
-In comparison to REC/GS/LAST and REC/GS/FIRST, the new procedures EX/GS/LAST and EX/GS/FIRST use an inflation factor $\xi_1$ that is chosen in such a way that the total alpha spent for both test statistic is `{r} round(alpha * bretz_weight_pfs + os_alphaIncr_bon[1], 4)`. Of course, this computation requires the estimated covariance matrix displayed above. It can be carried out by the `inflation_factor()` function defined in the R script `stat_and_var_calc.R` as shown in the following code chunk.
+In comparison to REC/GS/LAST, REC/GS/FIRST and REC/GS/OF, the new procedures EX/GS/LAST, EX/GS/FIRST and EX/GS/OF use an inflation factor $\xi_1$ that is chosen in such a way that the total alpha spent for both test statistics is `{r} round(alpha * bretz_weight_pfs + os_alphaIncr_bon[1], 4)`. Of course, this computation requires the estimated covariance matrix displayed above. It can be carried out by the `inflation_factor()` function defined in the R script `stat_and_var_calc.R` as shown in the following code chunk.
 
 ```{r}
 #| label: inflation_factor_interim
@@ -347,14 +483,16 @@ decisions$cv_glob_pfs_interim[
   decisions$procedures %in%
     c(
       "EX/GS/LAST",
-      "EX/GS/FIRST"
+      "EX/GS/FIRST",
+      "EX/GS/OF"
     )
 ] <- qnorm(infl_factor_interim * alpha * bretz_weight_pfs)
 decisions$cv_glob_os_interim[
   decisions$procedures %in%
     c(
       "EX/GS/LAST",
-      "EX/GS/FIRST"
+      "EX/GS/FIRST",
+      "EX/GS/OF"
     )
 ] <- qnorm(infl_factor_interim * os_stageLevels_bon[1])
 ```
@@ -367,12 +505,13 @@ With this inflation factor, the local levels for the new procedures amount to
 | EX/FIRST | 1 |`{r} alpha * bretz_weight_pfs`| `{r} round(qnorm(alpha * bretz_weight_pfs), 4)` | 0 | - |
 | EX/GS/LAST | `{r} round(infl_factor_interim, 4)`|`{r} round(infl_factor_interim * alpha * bretz_weight_pfs, 4)` | `{r} round(qnorm(infl_factor_interim * alpha * bretz_weight_pfs), 4)` | `{r} round(infl_factor_interim * os_stageLevels_bon[1], 4)` | `{r} round(qnorm(infl_factor_interim * os_stageLevels_bon[1]), 4)` |
 | EX/GS/FIRST | `{r} round(infl_factor_interim, 4)`|`{r} round(infl_factor_interim * alpha * bretz_weight_pfs, 4)` | `{r} round(qnorm(infl_factor_interim * alpha * bretz_weight_pfs), 4)` | `{r} round(infl_factor_interim * os_stageLevels_bon[1], 4)` | `{r} round(qnorm(infl_factor_interim * os_stageLevels_bon[1]), 4)` |
+| EX/GS/OF | `{r} round(infl_factor_interim, 4)`|`{r} round(infl_factor_interim * alpha * bretz_weight_pfs, 4)` | `{r} round(qnorm(infl_factor_interim * alpha * bretz_weight_pfs), 4)` | `{r} round(infl_factor_interim * os_stageLevels_bon[1], 4)` | `{r} round(qnorm(infl_factor_interim * os_stageLevels_bon[1]), 4)` |
 
 : Local significance levels at interim analysis for new procedures if global null hypothesis has not been rejected {#tbl-sig_levels_new_global_interim}
 
 ### Determination of decisions
 
-For all eleven procedures, we determine the decisions about rejection of the global null hypothesis for the simulated data at the interim analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
+For all thirteen procedures, we determine the decisions about rejection of the global null hypothesis for the simulated data at the interim analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
 
 Based on the standardised test statistics
 
@@ -421,11 +560,11 @@ The following subsection also shows how to proceed if the global null hypothesis
 
 ## Recycling the type I error level
 
-As soon as the global null hypothesis has been rejected, we can reallocate the level from the endpoint that led to the rejection to the other endpoint. This can happen if $U_{\text{PFS}}(A_{\text{PFS}})$ or $U_{\text{OS}}(A_{\text{PFS}})$ exceed the critical values given above. If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical value for PFS, then we can reallocate the level from PFS to OS. If $U_{\text{OS}}(A_{\text{PFS}})$ exceeds the critical value for OS, then we can reallocate the level from OS to PFS. The resulting local levels for the remaining test statistics.
+As soon as the global null hypothesis has been rejected, we can reallocate the level from the endpoint that led to the rejection to the other endpoint. This can happen if $U_{\text{PFS}}(A_{\text{PFS}})$ or $U_{\text{OS}}(A_{\text{PFS}})$ exceed the critical values given above. If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical value for PFS, then we can reallocate the level from PFS to OS. If $U_{\text{OS}}(A_{\text{PFS}})$ exceeds the critical value for OS, then we can reallocate the level from OS to PFS. The resulting local levels for the remaining test statistics are as follows.
 
 ### Reallocation from PFS to OS {#sec-reallocation_pfs_os_interim}
 
-If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical bounds mentioned above, the local level is reallocated to the test of the OS hypothesis. The procedures we consider here deal differently with this reallocated level. The BON procedure does not use the reallocated level at all. The procedures with the suffix "LAST" use the reallocated level at the final analysis. Hence, the critocal values do not differ from those given above. The procedures with the suffix "FIRST" use the reallocated level directly at the interim analysis. This leads to different $\alpha$-spending functions. 
+If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical bounds mentioned above, the local level is reallocated to the test of the OS hypothesis. The procedures we consider here deal differently with this reallocated level. The BON procedure does not use the reallocated level at all. The procedures with the suffix "LAST" use the reallocated level at the final analysis. Hence, the critical values do not differ from those given above. The procedures with the suffix "FIRST" use the reallocated level directly at the interim analysis. This leads to different $\alpha$-spending functions. 
 
 These functions do not follow a standard form anymore. However, they can be easily implemented by the `getDesignGroupSequential()` function of the `rpact` package. To ensure that the code that follows isn’t too repetitive, we’ll define the following wrapper function.
 
@@ -482,8 +621,6 @@ recfirst_spending <- c(
 os_gs_design_recfirst <- custom_gs_design(recfirst_spending)
 os_stageLevels_recfirst <- os_gs_design_recfirst$stageLevels
 os_alphaSpent_recfirst <- os_gs_design_recfirst$alphaSpent
-os_alphaIncr_recfirst <- (c(os_alphaSpent_recfirst, alpha) -
-  c(0, os_alphaSpent_recfirst))[1:2]
 
 # Save critical values
 decisions$cv_updated_os_interim[
@@ -519,8 +656,6 @@ recgslast_spending <- c(
 os_gs_design_recgslast <- custom_gs_design(recgslast_spending)
 os_stageLevels_recgslast <- os_gs_design_recgslast$stageLevels
 os_alphaSpent_recgslast <- os_gs_design_recgslast$alphaSpent
-os_alphaIncr_recgslast <- (c(os_alphaSpent_recgslast, alpha) -
-  c(0, os_alphaSpent_recgslast))[1:2]
 
 # Save critical values
 decisions$cv_updated_os_interim[
@@ -554,8 +689,6 @@ recgsfirst_spending <- os_alphaSpent_bon + alpha * bretz_weight_pfs
 os_gs_design_recgsfirst <- custom_gs_design(recgsfirst_spending)
 os_stageLevels_recgsfirst <- os_gs_design_recgsfirst$stageLevels
 os_alphaSpent_recgsfirst <- os_gs_design_recgsfirst$alphaSpent
-os_alphaIncr_recgsfirst <- (c(os_alphaSpent_recgsfirst, alpha) -
-  c(0, os_alphaSpent_recgsfirst))[1:2]
 
 # Save critical values
 decisions$cv_updated_os_interim[
@@ -574,6 +707,42 @@ decisions$cv_updated_os_final[
 ] <- qnorm(os_stageLevels_recgsfirst[2])
 ```
 
+**REC/GS/OF and EX/GS/OF**:
+
+Following the example in @Maurer:2013, we can also reallocate the level $\rho_{\text{PFS}}\alpha$ as determined by the O'Brien-Fleming spending function of Lan and DeMets. In contrast to the procedures above, the reallocated level is spread across both analyses according to this spending function, and the critical values for OS are updated at the interim and at the final analysis. The resulting $\alpha$-spending function is given by
+$$
+f_{\text{OS, rec}}(t) = 2 - 2 \Phi\left(\frac{\Phi^{-1}(1 - \frac{\alpha}{2})}{\sqrt{t}}\right)
+$$
+
+As this is a standard spending function, it is implemented in the same way as $f_{\text{OS, glob}}$:
+```{r}
+#| label: spending_rec_gs_of
+os_gs_design_of <- getDesignGroupSequential(
+  kMax = 2,
+  alpha = alpha,
+  sided = 1,
+  typeOfDesign = "asOF",
+  informationRates = c(info_fraction_os, 1)
+)
+os_stageLevels_of <- os_gs_design_of$stageLevels
+
+# Save critical values
+decisions$cv_updated_os_interim[
+  decisions$procedures %in%
+    c(
+      "REC/GS/OF",
+      "EX/GS/OF"
+    )
+] <- qnorm(os_stageLevels_of[1])
+decisions$cv_updated_os_final[
+  decisions$procedures %in%
+    c(
+      "REC/GS/OF",
+      "EX/GS/OF"
+    )
+] <- qnorm(os_stageLevels_of[2])
+```
+
 | Procedure | Local level for OS | Critical value for OS |
 |:-----|-----:|-----:|
 | BON | 0 | - |
@@ -582,6 +751,7 @@ decisions$cv_updated_os_final[
 | BON/GS | `{r} round(os_stageLevels_bon[1], 4)` | `{r} round(qnorm(os_stageLevels_bon[1]), 4)` |
 | REC/GS/LAST & EX/GS/LAST | `{r} round(os_stageLevels_recgslast[1], 4)` | `{r} round(qnorm(os_stageLevels_recgslast[1]), 4)` |
 | REC/GS/FIRST & EX/GS/FIRST | `{r} round(os_stageLevels_recgsfirst[1], 4)` | `{r} round(qnorm(os_stageLevels_recgsfirst[1]), 4)` |
+| REC/GS/OF & EX/GS/OF | `{r} round(os_stageLevels_of[1], 4)` | `{r} round(qnorm(os_stageLevels_of[1]), 4)` |
 | OS | 0 | - |
 
 : Local significance levels at interim analysis for all procedures if PFS has already been rejected {#tbl-sig_levels_os_interim}
@@ -592,7 +762,7 @@ If $U_{\text{OS}}(A_{\text{PFS}})$ exceeds the critical bounds mentioned above, 
 
 ### Determination of decisions
 
-For all eleven procedures, we determine the decisions about further rejections for the simulated data at the interim analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
+For all thirteen procedures, we determine the decisions about further rejections for the simulated data at the interim analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
 
 Based on the standardised test statistics
 
@@ -607,26 +777,24 @@ the decisions turn out to be the following:
 #| code-fold: true
 decisions <- decisions |>
   mutate(
-    interim_pfs = interim_glob_pfs |
-      (interim_glob & (interim_std_stats[1] < cv_updated_pfs_interim)),
-    interim_os = interim_glob_os |
-      (interim_glob & (interim_std_stats[2] < cv_updated_os_interim))
+    # Note: 1) Rejection of elementary hypotheses requires rejection of intersection hypothesis and rejection of elementary hypothesis at updated level
+    #       2) We do not reallocate level to PFS, hence we use cv_glob_pfs_interim  
+    interim_pfs = (interim_glob & (interim_std_stats[1] < cv_glob_pfs_interim)),
+    interim_os = (interim_glob & (interim_std_stats[2] < cv_updated_os_interim))
   )
 
 decisions |>
   mutate(
     cv_updated_os_interim_display = case_when(
-      interim_glob & interim_glob_os ~ "not necessary",
-      interim_glob & !interim_glob_os ~ as.character(round(
+      interim_glob ~ as.character(round(
         cv_updated_os_interim,
         4
       )),
       TRUE ~ "not applicable"
     ),
     cv_updated_pfs_interim_display = case_when(
-      interim_glob & interim_glob_pfs ~ "not necessary",
-      interim_glob & !interim_glob_pfs ~ as.character(round(
-        cv_updated_pfs_interim,
+      interim_glob ~ as.character(round(
+        cv_glob_pfs_interim,
         4
       )),
       TRUE ~ "not applicable"
@@ -644,8 +812,8 @@ decisions |>
     col.names = c(
       "Procedure",
       "Reject global null?",
-      "Critical value for PFS (updated)",
-      "Critical value for OS (updated)",
+      "Critical value for PFS",
+      "Critical value for OS (updated after rejection of global null)",
       "Reject PFS hypothesis?",
       "Reject OS hypothesis?"
     )
@@ -702,7 +870,7 @@ complete_data <- complete_data_temp |>
 kable(head(complete_data))
 ```
 
-We use our own function `test_stat_calc_single()` to compute the test statistics for the PFS and OS hypotheses at both analyses. The function also estimates the pairwise correlations between all four test statistics.
+We use our own function `test_stat_calc()` to compute the test statistics for the PFS and OS hypotheses at both analyses. The function also estimates the pairwise correlations between all four test statistics.
 
 ```{r}
 #| label: test_stats_final
@@ -713,7 +881,7 @@ all_var_est <- all_stats[[2]]
 all_std_stats <- all_raw_stats / sqrt(diag(all_var_est))
 ```
 
-The vector of test statistics $(U_{\text{PFS}}(A_{\text{PFS}}), U_{\text{OS}}(A_{\text{PFS}}), U_{\text{PFS}}(A_{\text{OS}}), U_{\text{OS}}(A_{\text{OS}}))$, according to the notation of @Danzer:2025, is given by. Please not that the test statistics at the interim analysis differ from those above because of the different sample sizes at interim and final analysis. After standardisation by the estimated standard deviations, the test statistics at the interim analysis are the same as those above.
+The vector of test statistics $(U_{\text{PFS}}(A_{\text{PFS}}), U_{\text{OS}}(A_{\text{PFS}}), U_{\text{PFS}}(A_{\text{OS}}), U_{\text{OS}}(A_{\text{OS}}))$, according to the notation of @Danzer:2025, is given below. Please note that the test statistics at the interim analysis differ from those above because of the different sample sizes at interim and final analysis. After standardisation by the estimated standard deviations, the test statistics at the interim analysis are the same as those above.
 $$
 \begin{pmatrix}
   `{r} round(all_raw_stats[1], 4)` \\
@@ -745,7 +913,7 @@ If the global null hypothesis has not been rejected at the interim analysis, we 
 
 ### Established procedures
 
-The approaches BON, REC/LAST and REC/FIRST do not spend any alpha for OS at the interim analysis as long as the global null hypothesis has not been rejected. Hence, the local level for OS at the final analysis is simply $\rho_{\text{OS}}\alpha$ in this case. The approaches BON/GS, REC/GS/FIRST and REC/GS/LAST spend their remaining error level as determined by the spending function $f_{\text{OS, glob}}$ from above. The procedure named OS uses the full significance level now at the final analysis and spends it all for the analysis of the OS test statistics. The corresponding local significance levels and critical values are given in the following table.
+The approaches BON, REC/LAST and REC/FIRST do not spend any alpha for OS at the interim analysis as long as the global null hypothesis has not been rejected. Hence, the local level for OS at the final analysis is simply $\rho_{\text{OS}}\alpha$ in this case. The approaches BON/GS, REC/GS/FIRST, REC/GS/LAST and REC/GS/OF spend their remaining error level as determined by the spending function $f_{\text{OS, glob}}$ from above. The procedure named OS uses the full significance level now at the final analysis and spends it all for the analysis of the OS test statistics. The corresponding local significance levels and critical values are given in the following table.
 
 | Procedure | Local level for OS | Critical value for OS |
 |:-----|-----:|-----:|
@@ -755,6 +923,7 @@ The approaches BON, REC/LAST and REC/FIRST do not spend any alpha for OS at the 
 | BON/GS | `{r} round(os_stageLevels_bon[2], 4)` | `{r} round(qnorm(os_stageLevels_bon[2]), 4)` |
 | REC/GS/LAST | `{r} round(os_stageLevels_bon[2], 4)` | `{r} round(qnorm(os_stageLevels_bon[2]), 4)` |
 | REC/GS/FIRST | `{r} round(os_stageLevels_bon[2], 4)` | `{r} round(qnorm(os_stageLevels_bon[2]), 4)` |
+| REC/GS/OF | `{r} round(os_stageLevels_bon[2], 4)` | `{r} round(qnorm(os_stageLevels_bon[2]), 4)` |
 | OS | `{r} round(alpha, 4)` | `{r} round(qnorm(alpha), 4)` |
 
 : Local significance levels at final analysis for established procedures if global null hypothesis has not been rejected {#tbl-sig_levels_old_global_final}
@@ -768,7 +937,7 @@ decisions$cv_updated_os_final[decisions$procedures == "OS"] <- qnorm(alpha)
 
 ### New procedures
 
-For the newly proposed procedures EX/LAST, EX/FIRST, EX/GS/LAST and EX/GS/FIRST, we can exploit the correlation of the test statistics. Again, we compute inflation factors that can be multiplied with the originally intended level. These calculations involve all test statistics that have already been involved into testing the global null hypothesis in prior analyses, all test statistics that shall be used to test the global null hypothesis at the current analysis and the estimated covariance matrix between those test statistics. As $U_{\text{OS}}(A_{\text{PFS}})$ has not been used by EX/LAST and EX/FIRST for this purpose while it has been used by EX/GS/LAST and EX/GS/FIRST, the computations between these procedures differ. These inflation factors can then be multiplied with the level that we originally intended to spend to obtain the local levels for the new procedures. For the procedures EX/GS/LAST and EX/GS/FIRST, this level that we originally intended to spend is determined by the increments of the spending function $f_{\text{OS, glob}}$.
+For the newly proposed procedures EX/LAST, EX/FIRST, EX/GS/LAST, EX/GS/FIRST and EX/GS/OF we can exploit the correlation of the test statistics. Again, we compute inflation factors that can be multiplied with the originally intended level. These calculations involve all test statistics that have already been involved in testing the global null hypothesis in prior analyses, all test statistics that shall be used to test the global null hypothesis at the current analysis and the estimated covariance matrix between those test statistics. As $U_{\text{OS}}(A_{\text{PFS}})$ has not been used by EX/LAST and EX/FIRST for this purpose while it has been used by EX/GS/LAST, EX/GS/FIRST and EX/GS/OF, the computations between these procedures differ. These inflation factors can then be multiplied with the level that we originally intended to spend to obtain the local levels for the new procedures. For the procedures EX/GS/LAST, EX/GS/FIRST and EX/GS/OF, this level that we originally intended to spend is determined by the increments of the spending function $f_{\text{OS, glob}}$.
 
 **EX/LAST and EX/FIRST**:
 
@@ -796,9 +965,9 @@ decisions$cv_glob_os_final[
 ] <- qnorm(infl_factor_nongs * alpha * bretz_weight_os)
 ```
 
-**EX/GS/LAST and EX/GS/FIRST**:
+**EX/GS/LAST, EX/GS/FIRST and EX/GS/OF**:
 
-For these two procedures, we have already spent some level at the interim analysis. Initially, we intended to spend $\rho_{\text{PFS}}\alpha$ to test the PFS hypothesis and the increment of $f_{\text{OS, glob}}$ for the OS hypothesis. However, these levels have already been inflated (see @sec-new_procedures_interim). The variable has been denoted by `infl_factor_interim` in the code. We now want to spend the remaining increment of $f_{\text{OS, glob}}$. The correlation between $U_{\text{PFS}}(A_{\text{PFS}})$, $U_{\text{OS}}(A_{\text{PFS}})$ and $U_{\text{OS}}(A_{\text{OS}})$ can be exploited to compute this inflation factor. We have to take the previous inflation into account. The corresponding inflation factor is computed as follows.
+For these three procedures, we have already spent some level at the interim analysis. Initially, we intended to spend $\rho_{\text{PFS}}\alpha$ to test the PFS hypothesis and the increment of $f_{\text{OS, glob}}$ for the OS hypothesis. However, these levels have already been inflated (see @sec-new_procedures_interim). The variable has been denoted by `infl_factor_interim` in the code. We now want to spend the remaining increment of $f_{\text{OS, glob}}$. The correlation between $U_{\text{PFS}}(A_{\text{PFS}})$, $U_{\text{OS}}(A_{\text{PFS}})$ and $U_{\text{OS}}(A_{\text{OS}})$ can be exploited to compute this inflation factor. We have to take the previous inflation into account. The corresponding inflation factor is computed as follows.
 
 ```{r}
 #| label: inflation_factor_gs_final
@@ -818,7 +987,8 @@ decisions$cv_glob_os_final[
   decisions$procedures %in%
     c(
       "EX/GS/LAST",
-      "EX/GS/FIRST"
+      "EX/GS/FIRST",
+      "EX/GS/OF"
     )
 ] <- qnorm(infl_factor_gs * os_alphaIncr_bon[2])
 ```
@@ -831,23 +1001,24 @@ As summarised by the following table, we obtain the following local significance
 | EX/FIRST | `{r} round(infl_factor_nongs, 4)` |`{r} round(infl_factor_nongs * alpha * bretz_weight_os, 4)`| `{r} round(qnorm(infl_factor_nongs * alpha * bretz_weight_os), 4)` |
 | EX/GS/LAST | `{r} round(infl_factor_gs, 4)`|`{r} round(infl_factor_gs * os_alphaIncr_bon[2], 4)` | `{r} round(qnorm(infl_factor_gs * os_alphaIncr_bon[2]), 4)` |
 | EX/GS/FIRST | `{r} round(infl_factor_gs, 4)`|`{r} round(infl_factor_gs * os_alphaIncr_bon[2], 4)` | `{r} round(qnorm(infl_factor_gs * os_alphaIncr_bon[2]), 4)` |
+| EX/GS/OF | `{r} round(infl_factor_gs, 4)`|`{r} round(infl_factor_gs * os_alphaIncr_bon[2], 4)` | `{r} round(qnorm(infl_factor_gs * os_alphaIncr_bon[2]), 4)` |
 
-: Local significance levels at final analysis for new procedures if global null hypothesis has not been rejected yet {#tbl-sig_levels_old_global_final}
+: Local significance levels at final analysis for new procedures if global null hypothesis has not been rejected yet {#tbl-sig_levels_new_global_final}
 
 ### Determination of decisions
 
-For all eleven procedures, we determine the decisions about rejection of the global null hypothesis for the simulated data at the final analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
+For all thirteen procedures, we determine the decisions about rejection of the global null hypothesis for the simulated data at the final analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
 
 Based on the standardised test statistics
 
 $$
-\frac{U_{\text{PFS}}(A_{\text{OS}})}{\sqrt{\hat{\sigma}^2_{\text{PFS}}(A_{\text{OS}})}} = `{r} round(all_std_stats[3], 4)` \quad\text{ and }\quad \frac{U_{\text{OS}}(A_{\text{OS}})}{\sqrt{\hat{\sigma}^2_{\text{OS}}(A_{\text{PFS}})}} = `{r} round(all_std_stats[4], 4)`.
+\frac{U_{\text{PFS}}(A_{\text{OS}})}{\sqrt{\hat{\sigma}^2_{\text{PFS}}(A_{\text{OS}})}} = `{r} round(all_std_stats[3], 4)` \quad\text{ and }\quad \frac{U_{\text{OS}}(A_{\text{OS}})}{\sqrt{\hat{\sigma}^2_{\text{OS}}(A_{\text{OS}})}} = `{r} round(all_std_stats[4], 4)`.
 $$
 
 the decisions turn out to be the following regarding the global null hypothesis:
 ```{r}
 #| label: decisions_global_null_final
-# Determine decisions about rejection of global null hypothesis at interim analysis
+# Determine decisions about rejection of global null hypothesis at final analysis
 decisions <- decisions |>
   mutate(
     final_glob_pfs = interim_glob_pfs,
@@ -889,11 +1060,11 @@ The following subsection also shows how to proceed if the global null hypothesis
 
 ## Recycling the type I error level
 
-As soon as the global null hypothesis has been rejected, we can reallocate the level from the endpoint that led to the rejection to the other endpoint. This can happen if $U_{\text{PFS}}(A_{\text{PFS}})$ or $U_{\text{OS}}(A_{\text{PFS}})$ exceed the critical values given above. If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical value for PFS, then we can reallocate the level from PFS to OS. If $U_{\text{OS}}(A_{\text{PFS}})$ exceeds the critical value for OS, then we can reallocate the level from OS to PFS. The resulting local levels for the remaining test statistics.
+As soon as the global null hypothesis has been rejected, we can reallocate the level from the endpoint that led to the rejection to the other endpoint. This can happen if $U_{\text{PFS}}(A_{\text{PFS}})$, $U_{\text{OS}}(A_{\text{PFS}})$ or $U_{\text{OS}}(A_{\text{OS}})$ exceed the critical values given above. If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical value for PFS, then we can reallocate the level from PFS to OS. If $U_{\text{OS}}(A_{\text{PFS}})$ or $U_{\text{OS}}(A_{\text{OS}})$ exceeds the critical value for OS, then we can reallocate the level from OS to PFS. The resulting local levels for the remaining test statistics are given in the following subsections.
 
 ### Reallocation from PFS to OS
 
-If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical bounds given in @tbl-sig_levels_old_global_interim or @tbl-sig_levels_new_global_interim, an amount of $\rho_{\text{PFS}}\alpha$ is reallocated to the test of the OS hypothesis. In this case, the OS hypothesis could possibly be rejected at the interim analysis already within the testing procedures REC/FIRST, EX/FIRST, REC/GS/LAST, EX/GS/LAST, REC/GS/FIRST, EX/GS/FIRST (see @tbl-sig_levels_os_interim for the corresponding critical values). If this is not the case, we will still test the OS hypothesis at the final analysis. The local levels for this final test have already been computed in Section @sec-reallocation_pfs_os_interim, but haven't been shown there yet. The following table summarises the local levels and the critical values for $U_{\text{OS}}(A_{\text{OS}})$ in this case.
+If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical bounds given in @tbl-sig_levels_old_global_interim or @tbl-sig_levels_new_global_interim, an amount of $\rho_{\text{PFS}}\alpha$ is reallocated to the test of the OS hypothesis. In this case, the OS hypothesis could possibly be rejected at the interim analysis already within the testing procedures REC/FIRST, EX/FIRST, REC/GS/LAST, EX/GS/LAST, REC/GS/FIRST, EX/GS/FIRST, REC/GS/OF and EX/GS/OF (see @tbl-sig_levels_os_interim for the corresponding critical values). If this is not the case, we will still test the OS hypothesis at the final analysis. The local levels for this final test have already been computed in Section @sec-reallocation_pfs_os_interim, but haven't been shown there yet. The following table summarises the local levels and the critical values for $U_{\text{OS}}(A_{\text{OS}})$ in this case.
 
 | Procedure | Local level for OS | Critical value for OS |
 |:-----|-----:|-----:|
@@ -903,8 +1074,9 @@ If $U_{\text{PFS}}(A_{\text{PFS}})$ exceeds the critical bounds given in @tbl-si
 | BON/GS | `{r} round(os_stageLevels_bon[2], 4)` | `{r} round(qnorm(os_stageLevels_bon[2]), 4)` |
 | REC/GS/LAST & EX/GS/LAST | `{r} round(os_stageLevels_recgslast[2], 4)` | `{r} round(qnorm(os_stageLevels_recgslast[2]), 4)` |
 | REC/GS/FIRST & EX/GS/FIRST | `{r} round(os_stageLevels_recgsfirst[2], 4)` | `{r} round(qnorm(os_stageLevels_recgsfirst[2]), 4)` |
+| REC/GS/OF & EX/GS/OF | `{r} round(os_stageLevels_of[2], 4)` | `{r} round(qnorm(os_stageLevels_of[2]), 4)` |
 
-: Local significance levels at interim analysis for all procedures if PFS has already been rejected {#tbl-sig_levels_os_interim}
+: Local significance levels at final analysis for all procedures if PFS has already been rejected {#tbl-sig_levels_os_final}
 
 ### Reallocation from OS to PFS
 
@@ -912,7 +1084,7 @@ If the global null hypothesis has not been rejected at the interim analysis and 
 
 ### Determination of decisions
 
-For all eleven procedures, we determine the decisions about further rejections for the simulated data at the interim analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
+For all thirteen procedures, we determine the decisions about further rejections for the simulated data at the final analysis based on the local significance levels and the critical values given above. The results are shown in the following table.
 
 Based on the standardised test statistics
 
@@ -928,15 +1100,14 @@ the decisions turn out to be the following:
 decisions <- decisions |>
   mutate(
     final_pfs = interim_pfs,
-    final_os = interim_os | final_glob_os |
+    final_os = interim_os |
       (final_glob & (all_std_stats[4] < cv_updated_os_final))
   )
 
 decisions |>
   mutate(
     cv_updated_os_final_display = case_when(
-      final_glob & final_glob_os ~ "not necessary",
-      final_glob & !final_glob_os ~ as.character(round(
+      final_glob ~ as.character(round(
         cv_updated_os_final,
         4
       )),
@@ -953,7 +1124,7 @@ decisions |>
     col.names = c(
       "Procedure",
       "Reject global null?",
-      "Critical value for OS (updated)",
+      "Critical value for OS (updated after rejection of global null)",
       "Reject OS hypothesis?"
     )
   )
@@ -961,14 +1132,14 @@ decisions |>
 
 # Summary
 
-In the previous sections, we have outlined how to compute critical boundaries for the different testing procedures and how to proceed through the analysis depending on the observed results. Here, we want to take summarise how the procedures for the simulated trial proceeded.
+In the previous sections, we have outlined how to compute critical boundaries for the different testing procedures and how to proceed through the analysis depending on the observed results. Here, we want to summarise how the procedures for the simulated trial proceeded.
 
 ```{r}
 #| label: summary_proceeding
 #| code-fold: true
 decisions |>
   mutate(summary_interim = case_when(
-    interim_glob & !interim_pfs & !interim_os ~ "Global null hypothesis rejected",
+    interim_glob & !interim_pfs & !interim_os ~ "Only global null hypothesis rejected",
     interim_glob & interim_pfs & !interim_os ~ "Global and PFS hypothesis rejected",
     interim_glob & !interim_pfs & interim_os ~ "Global and OS hypothesis rejected",
     interim_glob & interim_pfs & interim_os ~ "Global, PFS and OS hypothesis rejected",
@@ -976,7 +1147,7 @@ decisions |>
     TRUE ~ NA
   ),
   summary_final = case_when(
-    final_glob & !final_pfs & !final_os ~ "Global null hypothesis rejected",
+    final_glob & !final_pfs & !final_os ~ "Only global null hypothesis rejected",
     final_glob & final_pfs & !final_os ~ "Global and PFS hypothesis rejected",
     final_glob & !final_pfs & final_os ~ "Global and OS hypothesis rejected",
     final_glob & final_pfs & final_os ~ "Global, PFS and OS hypothesis rejected",
