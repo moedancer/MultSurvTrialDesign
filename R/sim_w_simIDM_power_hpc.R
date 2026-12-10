@@ -71,7 +71,14 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
       "OS"
     )
     num_strategies <- length(strategy_names)
-    metrics_names <- c("Rej_PFS", "Rej_OS", "Rej_One", "Rej_Both", "Early_Stop")
+    metrics_names <- c(
+      "Rej_PFS",
+      "Rej_OS",
+      "Rej_One",
+      "Rej_Both",
+      "Early_Stop",
+      "Non-consonant"
+    )
     num_metrics <- length(metrics_names)
 
     test_stats <- matrix(NA, ncol = num_tests, nrow = sim_num)
@@ -80,6 +87,8 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
     decisions <- array(0, dim = c(sim_num, num_strategies, num_tests))
     results <- array(0, dim = c(sim_num, num_strategies, num_metrics))
     power_metrics <- matrix(NA, nrow = num_strategies, ncol = num_metrics)
+    # NOTE: For EX/GS/LAST, we also record non-consonant results.
+    non_consonant <- rep(FALSE, sim_num)
 
     colnames(test_stats) <-
       dimnames(var_ests)[[2]] <- dimnames(var_ests)[[3]] <-
@@ -479,6 +488,15 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
         decisions[i, 9, "OS_a2"] <- (p_values[i, "OS_a2"] <=
           temp_factor * os_alphaIncr_corrected[2])
       }
+      # Determine non-consonant cases for testing strategy 9 (EX/GS/LAST)
+      non_consonant[i] <-
+        # Global hypothesis is rejected based on interim OS data.
+        (p_values[i, "OS_a1"] <=
+          os_alphaIncr_corrected[1] * temp_factor_interim) &
+        # Elementary hypothesis for OS cannot be rejected at interim analysis.
+        (p_values[i, "OS_a1"] > os_alphaIncr_corrected[1]) &
+        # Elementary hypothesis for OS cannot be rejected at final analysis.
+        (p_values[i, "OS_a2"] > os_stageLevels_shiftLast[2])
 
       ### TESTING STRATEGY 10 (EX/GS/FIRST) ###
       # Test of PFS at interim analysis (level  0.005)
@@ -529,7 +547,6 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
       decisions[i, 11, "OS_a2"] <- (p_values[i, "OS_a2"] <= alpha)
     }
 
-    metrics_names <- c("Rej_PFS", "Rej_OS", "Rej_One", "Rej_Both", "Early_Stop")
     results[,, "Rej_PFS"] <- pmax(
       decisions[,, "PFS_a1"],
       decisions[,, "PFS_a2"]
@@ -541,6 +558,7 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
       decisions[,, "PFS_a1"],
       decisions[,, "OS_a1"]
     )
+    results[, 9, "Non-consonant"] <- non_consonant
 
     power_metrics <- apply(results, MARGIN = c(2, 3), FUN = mean)
     power_metrics_info <- matrix(NA, ncol = 2, nrow = num_strategies)
