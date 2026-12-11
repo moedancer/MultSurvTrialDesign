@@ -558,6 +558,8 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
       decisions[,, "PFS_a1"],
       decisions[,, "OS_a1"]
     )
+    # Because of non-consonance issues, early stopping for EX/GS/LAST is equivalent to early stopping for REC/GS/LAST
+    results[, 9, "Early_Stop"] <- results[, 7, "Early_Stop"]
     results[, 9, "Non-consonant"] <- non_consonant
 
     power_metrics <- apply(results, MARGIN = c(2, 3), FUN = mean)

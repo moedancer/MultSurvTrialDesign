@@ -882,6 +882,8 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
       decisions[,, "PFS_a1"],
       decisions[,, "OS_a1"]
     )
+    # Because of non-consonance issues, early stopping for EX/GS/LAST is equivalent to early stopping for REC/GS/LAST
+    results[, 9, "Early_Stop"] <- results[, 7, "Early_Stop"]
     results[, 9, "Non-consonant"] <- non_consonant
 
     results_frailty[,, "Rej_PFS"] <- pmax(
@@ -904,6 +906,8 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
       decisions_frailty[,, "PFS_a1"],
       decisions_frailty[,, "OS_a1"]
     )
+    # Because of non-consonance issues, early stopping for EX/GS/LAST is equivalent to early stopping for REC/GS/LAST
+    results_frailty[, 9, "Early_Stop"] <- results_frailty[, 7, "Early_Stop"]
     results_frailty[, 9, "Non-consonant"] <- non_consonant_frailty
 
     # Prepare additional information
@@ -919,9 +923,8 @@ power_metrics <- foreach(c = 1:cores_to_use, .errorhandling = "pass") %dopar%
     power_metrics_info[, 2] <- rr
     power_metrics_info[, 3] <- r_PFS
     power_metrics_info[, 4] <- r_OS
-
-    # Compute power/error rate characteristics
     power_metrics_info[, 5] <- "NO"
+    # Compute power/error rate characteristics
     power_metrics <- apply(results, MARGIN = c(2, 3), FUN = mean)
     power_metrics <- cbind(power_metrics_info, power_metrics)
 
