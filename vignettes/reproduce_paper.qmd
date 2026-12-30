@@ -30,6 +30,7 @@ knitr:
 
 library(pdftools)
 library(knitr)
+library(dplyr)
 library(htmltools)
 library(base64enc)
 ```
@@ -208,7 +209,7 @@ desired_list_element <-
 
 power_metrics[[desired_list_element]] |>
   as.data.frame() |>
-  select(-c(scenario, effect_scale)) |>
+  select(-c(scenario, effect_scale, "Non-consonant")) |>
   mutate(across(where(is.numeric), ~ round(.x, 4))) |>
   kable(col.names = c(
     "Reject H$_{0,\\text{PFS}}$",
@@ -218,6 +219,16 @@ power_metrics[[desired_list_element]] |>
     "Early stop"
   ))
 
+```
+
+### Non-consonance
+
+In the manuscript, it has been stated that the testing procedure EX/GS/LAST might lead to non-consonant results. However, the probability of non-consonance is very low. Across all scenarios, the maximum empirical rate of non-consonance amounts to less than 0.15%. This can be reproduced as follows.
+
+```{r}
+#| label: non_consonance
+
+max(sapply(power_metrics, function(x) max(x[,"Non-consonant"])))
 ```
 
 ### Figures for a range of effects
